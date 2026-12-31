@@ -1,12 +1,12 @@
 {
  "name": "SnowBoard Lite • test",
- "description": "Niezależny motyw ikon dla JinSB",
+ "description": "Legacy JinSB icon theme",
  "packages": [
   {
    "id": "pl.mj.iconlite",
    "name": "SnowBoard Lite",
    "version": "0.1.1",
-   "description": "Trzy ikony ekranu głównego. Niezależny projekt testowy dla JinSB.",
+   "description": "Legacy three-icon theme for the Home Screen.",
    "section": "Themes",
    "prefs": [
     {
@@ -24,13 +24,13 @@
     {
      "kind": "switch",
      "key": "gear",
-     "title": "Ustawienia",
+     "title": "Settings",
      "default": true
     },
     {
      "kind": "slider",
      "key": "radius",
-     "title": "Zaokrąglenie • 30 = koło",
+     "title": "Corner radius (30 = circle)",
      "min": 0,
      "max": 30,
      "step": 1,
@@ -39,7 +39,7 @@
     {
      "kind": "slider",
      "key": "size",
-     "title": "Rozmiar ikony (%)",
+     "title": "Icon size (%)",
      "min": 70,
      "max": 110,
      "step": 5,
@@ -48,18 +48,18 @@
     {
      "kind": "switch",
      "key": "light",
-     "title": "Jasne tło",
+     "title": "Light background",
      "default": false
     },
     {
      "kind": "switch",
      "key": "mono",
-     "title": "Czarno-białe symbole",
+     "title": "Monochrome symbols",
      "default": false
     },
     {
      "kind": "note",
-     "title": "Opcjonalnie wklej PNG jako Base64. Puste pole przywraca symbol."
+     "title": "Paste a Base64 PNG or leave the field empty to use a symbol."
     },
     {
      "kind": "text",
@@ -76,7 +76,7 @@
     {
      "kind": "text",
      "key": "gearPNG",
-     "title": "Ustawienia PNG",
+     "title": "Settings PNG",
      "default": ""
     }
    ],
