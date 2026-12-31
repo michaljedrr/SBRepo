@@ -1,0 +1,92 @@
+{
+ "name": "SnowBoard Lite • test",
+ "description": "Niezależny motyw ikon dla JinSB",
+ "packages": [
+  {
+   "id": "pl.mj.iconlite",
+   "name": "SnowBoard Lite",
+   "version": "0.2.0",
+   "description": "Motywy PNG i zaokrąglenie ikon aplikacji na ekranie głównym.",
+   "section": "Themes",
+   "prefs": [
+    {
+     "kind": "switch",
+     "key": "roundAll",
+     "title": "Zaokrąglaj też oryginalne ikony",
+     "default": true
+    },
+    {
+     "kind": "switch",
+     "key": "theme",
+     "title": "Własny motyw PNG",
+     "default": true
+    },
+    {
+     "kind": "switch",
+     "key": "letters",
+     "title": "Monogramy dla pozostałych aplikacji",
+     "default": false
+    },
+    {
+     "kind": "switch",
+     "key": "listIDs",
+     "title": "Wypisz ID widocznych aplikacji w logu",
+     "default": false
+    },
+    {
+     "kind": "switch",
+     "key": "music",
+     "title": "Spotify",
+     "default": true
+    },
+    {
+     "kind": "switch",
+     "key": "photo",
+     "title": "Instagram",
+     "default": true
+    },
+    {
+     "kind": "switch",
+     "key": "gear",
+     "title": "Ustawienia",
+     "default": true
+    },
+    {
+     "kind": "slider",
+     "key": "radius",
+     "title": "Zaokrąglenie • 30 = koło",
+     "min": 0,
+     "max": 30,
+     "step": 1,
+     "default": 15
+    },
+    {
+     "kind": "slider",
+     "key": "size",
+     "title": "Rozmiar ikon motywu (%)",
+     "min": 70,
+     "max": 110,
+     "step": 5,
+     "default": 100
+    },
+    {
+     "kind": "switch",
+     "key": "light",
+     "title": "Jasne tło",
+     "default": false
+    },
+    {
+     "kind": "switch",
+     "key": "mono",
+     "title": "Czarno-białe symbole",
+     "default": false
+    },
+    {
+     "kind": "note",
+     "title": "Własny PNG ma pierwszeństwo przed symbolem. Rozmiar dotyczy tylko podmienionych ikon."
+    }
+   ],
+   "script": "(function(){\nconst apps={\n 'com.spotify.client':['music','waveform',[50,221,139]],\n 'com.burbn.instagram':['photo','camera.fill',[255,105,159]],\n 'com.apple.Preferences':['gear','gearshape.fill',[130,185,255]]\n};\nlet active=true, entries=new Map(), styles={}, last='', busy=false;\nconst warned=new Set();\nfunction warn(e){let s=String(e); if(!warned.has(s)&&warned.size<8){warned.add(s);log('IconLite '+s);}}\nfunction color(rgb){return cls('UIColor').colorWithRed_green_blue_alpha_(rgb[0]/255,rgb[1]/255,rgb[2]/255,1);}\nfunction number(k,d,min,max){let n=pref(k);return n==null||!isFinite(Number(n))?d:Math.min(max,Math.max(min,Number(n)));}\n\nconst pack=/*ICONPACK*/{};\nlet roundAll, radius, scale, bg, ink, letters,showIDs, known=new Set(), byID;\nfunction settings(){\n styles=Object.create(null);byID=Object.create(null);known.clear();\n roundAll=!!pref('roundAll');letters=!!pref('letters');showIDs=!!pref('listIDs');\n radius=number('radius',15,0,30)/60;scale=number('size',100,70,110)/100;\n const light=!!pref('light'), mono=!!pref('mono');\n bg=color(light?[246,246,250]:[19,20,27]);ink=color(light?[20,21,30]:[255,255,255]);\n if(pref('theme'))for(const id of Object.keys(pack))byID[id.toLowerCase()]=pack[id];\n for(const id of Object.keys(apps)){\n  const [key,symbol,rgb]=apps[id];\n  if(!pref(key))continue;\n  const image=cls('UIImage').systemImageNamed_(symbol);\n  if(image)styles[id]={image,bg,ink:mono?ink:color(light?rgb.map(v=>v*.57):rgb),scale,radius};\n }\n}\nfunction styleFor(id,v){\n const k=id.toLowerCase();\n if(showIDs&&!known.has(id)){known.add(id);log('IconLite ID '+id);}\n if(byID[k]){\n  const data=byID[k];delete byID[k];\n  try{\n   if(data.length>180000||!data.startsWith('iVBORw0KGgo'))throw Error('PNG');\n   const bytes=cls('NSData').alloc().initWithBase64EncodedString_options_(data,0);\n   const image=cls('UIImage').imageWithData_scale_(bytes,3);\n   if(!image||image.size().some(x=>x>342||x<=0))throw Error('size');\n   styles[id]={image:image.imageWithRenderingMode_(1),custom:true,bg,ink,scale,radius};\n  }catch(err){warn(id+' '+err);}\n }\n if(!styles[id]&&letters){\n  let name=id.split('.').pop();\n  try{name=v.icon().displayName()||name;}catch(_){}\n  const first=String(name).trim().toLowerCase()[0];\n  const image=cls('UIImage').systemImageNamed_(/^[a-z0-9]$/.test(first)?first+'.circle':'app');\n  if(image)styles[id]={image,bg,ink,scale,radius};\n }\n return styles[id]||(roundAll?{stock:true,radius,scale:1}:null);\n}\nfunction identifier(v){\n const icon=v.icon(); if(!icon)return '';\n try{const id=icon.applicationBundleID();if(id)return id;}catch(_){}\n try{return icon.application().bundleIdentifier()||'';}catch(_){return '';}\n}\nfunction remove(e){\n if(e.stock){\n  try{e.original.layer().setCornerRadius_(e.oldRadius);e.original.setClipsToBounds_(e.clipped);}catch(err){warn(err);}\n }\n try{if(e.changed)e.original.setHidden_(false);}catch(err){warn(err);}\n try{e.panel.removeFromSuperview();}catch(err){warn(err);}\n}\nfunction reset(){for(const e of entries.values())remove(e);entries.clear();last='';}\nconst marker=76325101;\nlet tag=76326000;\nfunction lookup(v){\n if(!entries.size)return null;\n const panel=v.viewWithTag_(marker);\n if(!panel)return null;\n return entries.get(Number(panel.accessibilityIdentifier()))||null;\n}\nfunction detach(v){\n const e=lookup(v);\n if(e){entries.delete(e.tag);remove(e);}\n}\nfunction sync(v){\n const id=identifier(v);\n let e=lookup(v);\n const style=id&&id.includes('.')?styleFor(id,v):null;\n if(e&&(!style||e.id!==id)){entries.delete(e.tag);remove(e);e=null;}\n if(!style)return;\n const original=v.iconImageView();\n if(!original)return;\n const parent=original.superview();if(!parent)return;\n if(e&&(!original.isEqual_(e.original))){\n  entries.delete(e.tag);remove(e);e=null;\n }\n const [x,y,w,h]=original.frame();\n if(!(w>=24&&w<=120&&Math.abs(w-h)<3))return;\n const side=Math.min(w,h)*style.scale;\n const frame=[x+(w-side)/2,y+(h-side)/2,side,side];\n if(style.stock){\n  if(!e){\n   if(original.isHidden())return;\n   const panel=cls('UIView').alloc().initWithFrame_([0,0,0,0]);\n   panel.setHidden_(true);panel.setUserInteractionEnabled_(false);\n   panel.setTag_(marker);panel.setAccessibilityIdentifier_(String(++tag));\n   e={id,tag,original,panel,stock:true,oldRadius:original.layer().cornerRadius(),clipped:original.clipsToBounds()};\n   original.addSubview_(panel);entries.set(tag,e);\n  }\n  if(Math.abs(original.layer().cornerRadius()-side*radius)>.01)original.layer().setCornerRadius_(side*radius);\n  if(!original.clipsToBounds())original.setClipsToBounds_(true);\n  return e.tag;\n }\n if(e){\n  if(e.frame!==String(frame)){\n   e.panel.setFrame_(frame);e.panel.layer().setCornerRadius_(side*style.radius);\n   e.frame=String(frame);\n  }\n  if(!original.isHidden())original.setHidden_(true);\n  return e.tag;\n }\n if(original.isHidden())return;\n const panel=cls('UIView').alloc().initWithFrame_(frame);\n panel.setTag_(marker);\n panel.setUserInteractionEnabled_(false);\n panel.setBackgroundColor_(style.bg);panel.setClipsToBounds_(true);\n panel.layer().setCornerRadius_(side*style.radius);\n const inset=style.custom?0:side*.205;\n const glyph=cls('UIImageView').alloc().initWithFrame_([inset,inset,side-2*inset,side-2*inset]);\n panel.setAccessibilityIdentifier_(String(++tag));glyph.setAutoresizingMask_(18);glyph.setContentMode_(style.custom?2:1);\n glyph.setTintColor_(style.ink);glyph.setImage_(style.image);panel.addSubview_(glyph);\n e={original,panel,id,parent,tag,frame:String(frame),changed:false};\n try{\n  whenGone(panel,'setHidden:',1);whenGone(original,'setHidden:',0);\n  parent.insertSubview_aboveSubview_(panel,original);\n  if(!panel.superview())throw Error('panel');\n  e.changed=true;original.setHidden_(true);entries.set(e.tag,e);return e.tag;\n }catch(err){remove(e);throw err;}\n}\nfunction refresh(){\n if(!active||busy)return;\n busy=true;\n try{\n  const visible=views('SBIconView'), keep=new Set();\n  for(const v of visible)try{\n   const key=sync(v);\n   if(key)keep.add(key);\n  }catch(e){warn(e);}\n  for(const [v,e] of entries)if(!keep.has(v)){remove(e);entries.delete(v);}\n  let stock=0;for(const e of entries.values())if(e.stock)stock++;\n  const status='views='+visible.length+' themed='+(entries.size-stock)+' stock='+stock+' PNG='+Object.keys(pack).length;\n  if(status!==last){last=status;log('IconLite 0.2.0 '+status);}\n }catch(e){warn(e);}finally{busy=false;}\n}\nfunction apply(){reset();if(active){try{settings();refresh();}catch(e){warn(e);}}}\nonSwitch(on=>{active=!!on;apply();});\nonPrefs(apply);\nfunction guard(fn){\n if(!active||busy)return;\n busy=true;\n try{fn();}catch(e){warn(e);}finally{busy=false;}\n}\n// Remove the old artwork before SpringBoard recycles a cell.\nfunction listen(name,callback){\n try{hook(\"SBIconView\",name,callback);}catch(e){warn(name+\" \"+e);}\n}\nlisten(\"prepareForReuse\",(v,orig)=>{\n guard(()=>detach(v));return orig();\n});\nlisten(\"setIcon:\",(v,orig,icon)=>{\n const result=orig(icon);\n guard(()=>sync(v));return result;\n});\nlisten(\"didMoveToWindow\",(v,orig)=>{\n const result=orig();\n guard(()=>{if(v.window())sync(v);else detach(v);});\n return result;\n});\napply();every(6,refresh);\n})();\n"
+  }
+ ]
+}
